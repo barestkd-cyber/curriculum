@@ -3038,7 +3038,25 @@ async function submitNewPassword(){
   showCurrApp();
 }
 
+/* Is the signed-in person on the teaching team? The server answers from
+ * their linked student record; the Team button stays hidden for everybody
+ * else, and a failed check just leaves it hidden. */
+async function teamCheck(){
+  try{
+    const session = await BTKD.getSession();
+    if(!session) return;
+    const res = await fetch('https://akdncbzxiwvihfcyijvm.supabase.co/functions/v1/team-availability', {
+      method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + session.access_token },
+      body: JSON.stringify({ action:'me' })
+    });
+    const out = await res.json();
+    const btn = document.getElementById('profileTeamBtn');
+    if(btn) btn.style.display = out && out.team ? 'block' : 'none';
+  }catch(e){}
+}
+
 function showCurrApp(){
+  teamCheck();
   document.getElementById('curr-loading').style.display = 'none';
   document.getElementById('curr-login').style.display = 'none';
 }
@@ -3913,6 +3931,9 @@ renderCards();
          apart (owner, 2026-09-03). -->
     <div id="profileNote" style="display:none;font-size:.68rem;color:#aaa;margin-bottom:14px;">Check in at the studio via location or front desk scan.</div>
 
+    <!-- Only for people on the teaching team (owner, 2026-12-05). It opens
+         Class Plan, where their availability form lives. -->
+    <a id="profileTeamBtn" href="https://classplan.barestkd.fit" target="_blank" rel="noopener" style="display:none;width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#111;color:#fff;border-radius:6px;font-weight:600;text-decoration:none;">Team</a>
     <button onclick="doProfileSignOut()" style="width:100%;padding:12px;background:#f5f5f5;color:#EA0000;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Sign Out</button>
     <button onclick="closeProfile()" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:1.2rem;cursor:pointer;color:#888;">✕</button>
   </div>
