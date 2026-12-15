@@ -3055,6 +3055,26 @@ async function teamCheck(){
   }catch(e){}
 }
 
+// Class Plan keeps its own sign-in, so on a shared device it could open as
+// whoever signed in there last. The button hands over the curriculum
+// sign-in the same way the portal does: in the #fragment, which never
+// leaves the browser, and Class Plan clears it from the address bar on
+// arrival (BTKD.pickupSessionFromURL). The tab opens before anything is
+// awaited so a phone does not block it as a popup. Owner, 2026-12-15.
+function openTeamApp(ev){
+  ev.preventDefault();
+  const base = 'https://classplan.barestkd.fit/';
+  const w = window.open('about:blank', '_blank');
+  BTKD.getSession().then(function(session){
+    let url = base;
+    if(session && session.access_token && session.refresh_token){
+      url = base + '#token=' + encodeURIComponent(session.access_token)
+                 + '&refresh=' + encodeURIComponent(session.refresh_token);
+    }
+    if(w){ w.opener = null; w.location.href = url; } else { window.location.href = url; }
+  }).catch(function(){ if(w) w.location.href = base; else window.location.href = base; });
+}
+
 function showCurrApp(){
   teamCheck();
   document.getElementById('curr-loading').style.display = 'none';
@@ -3933,7 +3953,7 @@ renderCards();
 
     <!-- Only for people on the teaching team (owner, 2026-12-05). It opens
          Class Plan, where their availability form lives. -->
-    <a id="profileTeamBtn" href="https://classplan.barestkd.fit" target="_blank" rel="noopener" style="display:none;width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#111;color:#fff;border-radius:6px;font-weight:600;text-decoration:none;">Team</a>
+    <a id="profileTeamBtn" href="https://classplan.barestkd.fit" target="_blank" rel="noopener" onclick="openTeamApp(event)" style="display:none;width:100%;box-sizing:border-box;padding:12px;margin-bottom:10px;background:#111;color:#fff;border-radius:6px;font-weight:600;text-decoration:none;">Team</a>
     <button onclick="doProfileSignOut()" style="width:100%;padding:12px;background:#f5f5f5;color:#EA0000;border:none;border-radius:6px;font-weight:600;cursor:pointer;">Sign Out</button>
     <button onclick="closeProfile()" style="position:absolute;top:10px;right:12px;background:none;border:none;font-size:1.2rem;cursor:pointer;color:#888;">✕</button>
   </div>
